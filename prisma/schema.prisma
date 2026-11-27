@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  CURATOR
+  ADMIN
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Publish {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(USER)
+  createdAt    DateTime     @default(now())
+  artworks     Artwork[]
+  collections  Collection[]
+  likes        Like[]
+}
+
+model Artwork {
+  id           String       @id @default(cuid())
+  title        String
+  artist       String
+  year         Int?
+  era          String
+  medium       String       @default("Mixed media")
+  description  String? @db.Text
+  note         String? @db.Text
+  source       String? @db.Text
+  bg           String @db.Text
+  imageUrl     String? @db.Text
+  official     Boolean      @default(false)
+  status       Status       @default(PENDING)
+  rejectReason String? @db.Text
+  ownerId      String?
+  owner        User?        @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt    DateTime     @default(now())
+  likes        Like[]
+  collections  Collection[]
+  exhibitions  Exhibition[]
+  image        ArtworkImage?
+}
+
+model ArtworkImage {
+  artworkId String  @id
+  mime      String
+  data      Bytes   @db.MediumBlob
+  artwork   Artwork @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+}
+
+model Exhibition {
+  id        String    @id @default(cuid())
+  title     String
+  dates     String
+  theme     String
+  note      String @db.Text
+  status    Publish   @default(DRAFT)
+  createdAt DateTime  @default(now())
+  artworks  Artwork[]
+}
+
+model Collection {
+  id        String    @id @default(cuid())
+  name      String
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  artworks  Artwork[]
+
+  @@unique([ownerId, name])
+}
+
+model Like {
+  userId    String
+  artworkId String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artwork   Artwork @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+
+  @@id([userId, artworkId])
+}
